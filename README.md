@@ -4,7 +4,6 @@ This repository keeps the portable, non-secret parts of the local OpenClaw setup
 
 - agent workspace instructions and Markdown memory
 - managed skills and their scripts
-- custom extension source files
 
 Local credentials, OAuth state, gateway tokens, device identity, sessions, logs,
 SQLite databases, generated dependencies, PDFs, and the live `openclaw.json` are
