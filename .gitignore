@@ -1,0 +1,63 @@
+# Secrets and host identity
+/.env
+/.env.*
+!/.env.example
+/openclaw.json
+/openclaw.json.*
+/openclaw_*.json
+/credentials/
+/identity/
+/devices/
+/exec-approvals.json
+/gateway-supervisor-restart-handoff.json
+
+# Runtime state, conversations, caches, and queues
+/agents/
+/state/
+/memory/
+/flows/
+/tasks/
+/logs/
+/delivery-queue/
+/feishu/
+/qqbot/
+/tui/
+/canvas/
+/workspace-attestations/
+/skill-workshop/proposals/
+/skill-workshop/proposals.json
+/update-check*
+
+# Generated installs and dependencies
+/npm/
+/plugin-skills/
+/completions/
+/plugins/installs.json
+**/node_modules/
+**/.openclaw/
+**/openclaw-workspace-state.json
+
+# Legacy/nested workspace repository
+/workspace/
+
+# Local service configuration may contain secrets
+/services/
+
+# Generated files and local artifacts
+*.sqlite*
+*.db*
+*.jsonl
+*.log
+*.pid
+*.sock
+*.tmp
+*.migrated
+*.bak
+*.bak.*
+*.backup*
+*.last-good
+*.pre-update
+**/__pycache__/
+**/*.py[cod]
+workspaces/**/*.pdf
+
