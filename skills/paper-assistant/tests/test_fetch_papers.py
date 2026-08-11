@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import date
 import pathlib
 import tempfile
 import unittest
@@ -8,6 +9,11 @@ MODULE_PATH = pathlib.Path(__file__).parents[1] / "scripts" / "fetch_papers.py"
 SPEC = importlib.util.spec_from_file_location("fetch_papers", MODULE_PATH)
 fetch_papers = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(fetch_papers)
+
+MARK_MODULE_PATH = pathlib.Path(__file__).parents[1] / "scripts" / "mark_push.py"
+MARK_SPEC = importlib.util.spec_from_file_location("mark_push", MARK_MODULE_PATH)
+mark_push = importlib.util.module_from_spec(MARK_SPEC)
+MARK_SPEC.loader.exec_module(mark_push)
 
 
 class PaperAssistantTests(unittest.TestCase):
@@ -51,6 +57,63 @@ class PaperAssistantTests(unittest.TestCase):
         )
         self.assertNotIn("autonomous_driving", domains)
 
+    def test_impact_title_requires_explicit_domain_evidence(self):
+        generic_domains, _, _ = fetch_papers.classify_paper(
+            "A survey of object detection used in autonomous driving and medical imaging",
+            title="A Comprehensive Review of YOLO Architectures",
+        )
+        driving_domains, _, _ = fetch_papers.classify_paper(
+            "Trajectory Prediction for Autonomous Driving: Progress and Challenges. "
+            "A survey of forecasting methods for traffic participants.",
+            title="Trajectory Prediction for Autonomous Driving: Progress and Challenges",
+        )
+        embodied_domains, _, _ = fetch_papers.classify_paper(
+            "Vision-Language-Action Models for Robot Manipulation. "
+            "A generalist manipulation policy.",
+            title="Vision-Language-Action Models for Robot Manipulation",
+        )
+
+        self.assertEqual(
+            fetch_papers.classify_impact_title(
+                "A Comprehensive Review of YOLO Architectures", generic_domains
+            ),
+            [],
+        )
+        self.assertEqual(
+            fetch_papers.classify_impact_title(
+                "Trajectory Prediction for Autonomous Driving: Progress and Challenges",
+                driving_domains,
+            ),
+            ["autonomous_driving"],
+        )
+        self.assertEqual(
+            fetch_papers.classify_impact_title(
+                "Vision-Language-Action Models for Robot Manipulation", embodied_domains
+            ),
+            ["embodied_ai"],
+        )
+
+    def test_institutions_are_unique_and_never_inferred(self):
+        authorships = [
+            {
+                "institutions": [
+                    {"display_name": "Example University"},
+                    {"display_name": "Example Lab"},
+                ]
+            },
+            {
+                "institutions": [
+                    {"display_name": "Example University"},
+                    {"display_name": ""},
+                ]
+            },
+        ]
+        self.assertEqual(
+            fetch_papers._institutions_from_authorships(authorships),
+            ["Example University", "Example Lab"],
+        )
+        self.assertEqual(fetch_papers._institutions_from_authorships([]), [])
+
     def test_balanced_selection_and_backfill(self):
         papers = []
         for index in range(7):
@@ -82,6 +145,88 @@ class PaperAssistantTests(unittest.TestCase):
             handle.write('{"pushed":["arxiv:2607.12345v1"]}')
             handle.flush()
             self.assertIn("arxiv:2607.12345", fetch_papers.load_pushed(handle.name))
+            state = fetch_papers.load_push_state(handle.name)
+            self.assertEqual(state["high_impact"], set())
+
+    def test_impact_enrichment_uses_age_normalized_citations(self):
+        papers = [
+            {
+                "id": "arxiv:2601.12345v1",
+                "canonical_id": "arxiv:2601.12345",
+                "published": "2026-01-01",
+                "score": 80,
+                "domains": ["embodied_ai"],
+            }
+        ]
+        metrics = {
+            "arxiv:2601.12345": {
+                "source": "OpenAlex",
+                "citation_count": 24,
+                "fwci": 3.0,
+                "citation_percentile": 0.95,
+                "top_1_percent": False,
+                "top_10_percent": True,
+            }
+        }
+        enriched = fetch_papers.enrich_impact_metrics(
+            papers, metrics, today=date(2026, 8, 11)
+        )
+        self.assertEqual(len(enriched), 1)
+        self.assertEqual(enriched[0]["feed_track"], "high_impact")
+        self.assertGreater(enriched[0]["quality_metrics"]["citation_velocity_per_month"], 3)
+
+    def test_dual_feed_has_six_latest_four_impact_and_balanced_domains(self):
+        latest = []
+        impact = []
+        for domain_index, domain in enumerate(("autonomous_driving", "embodied_ai")):
+            for index in range(5):
+                latest.append(
+                    {
+                        "id": f"arxiv:2608.{domain_index + 1}{index:04d}v1",
+                        "canonical_id": f"arxiv:2608.{domain_index + 1}{index:04d}",
+                        "published": "2026-08-10",
+                        "score": 100 - index,
+                        "domains": [domain],
+                    }
+                )
+            for index in range(3):
+                impact.append(
+                    {
+                        "id": f"arxiv:2603.{domain_index + 1}{index:04d}v1",
+                        "canonical_id": f"arxiv:2603.{domain_index + 1}{index:04d}",
+                        "published": "2026-03-01",
+                        "score": 80 - index,
+                        "impact_score": 200 - index,
+                        "quality_metrics": {"citation_count": 20 - index},
+                        "domains": [domain],
+                        "feed_track": "high_impact",
+                        "recommendation_type": "高影响回顾",
+                        "selection_reason": "test",
+                    }
+                )
+        selected = fetch_papers.select_dual_feed(
+            latest,
+            impact,
+            {"latest": set(), "high_impact": set()},
+            limit=10,
+        )
+        self.assertEqual(len(selected), 10)
+        self.assertEqual(sum(p["feed_track"] == "latest" for p in selected), 6)
+        self.assertEqual(sum(p["feed_track"] == "high_impact" for p in selected), 4)
+        self.assertEqual(
+            sum(p["selected_domain"] == "autonomous_driving" for p in selected), 5
+        )
+        self.assertEqual(sum(p["selected_domain"] == "embodied_ai" for p in selected), 5)
+
+    def test_state_migration_keeps_legacy_only_in_latest_track(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "pushed.json"
+            path.write_text('{"pushed":["arxiv:2607.12345v2"]}', encoding="utf-8")
+            state = mark_push.load_state(str(path))
+            self.assertEqual(state["tracks"]["latest"], ["arxiv:2607.12345"])
+            self.assertEqual(state["tracks"]["high_impact"], [])
+            mark_push.add_to_track(state, "high_impact", ["arxiv:2607.12345v3"])
+            self.assertEqual(state["tracks"]["high_impact"], ["arxiv:2607.12345"])
 
 
 if __name__ == "__main__":
