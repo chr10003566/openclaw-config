@@ -1,64 +1,66 @@
-# News Sources
+# News Sources and Watchlists
 
-## Scope
+## Source ladder
 
-news agent 只负责：
+Use sources in this order, while preserving independent verification:
 
-- AI 新闻
-- 产品动态
-- 市场机会
-- 创业公司动态
-- 科技行业趋势
+1. Primary: governments, international organizations, regulators, exchanges/filings, company newsrooms, developer documentation, repositories, earnings materials, and conference talks.
+2. High-reliability reporting: Reuters, AP, BBC, AFP, Financial Times, Bloomberg, major national outlets, and specialist trade publications with named sourcing.
+3. Discovery sources: RSS, aggregators, search results, and social posts. Use these to locate a story, not as sole proof for major claims.
 
-news agent 不负责：
+For war and breaking events, state who made each claim. Casualty, strike, territorial, and attribution claims require independent confirmation where possible.
 
-- 论文推荐
-- arXiv
-- HuggingFace Papers
-- 论文精读
-- habit tracker
-- second-brain 个人复盘
+## Politics brief watchlist
 
-论文相关内容交给 ai-knowledge agent。
+### Required query groups
 
-## Primary Sources
+- China: major domestic policy, senior-level diplomacy, security, legislation/regulation, macro policy with political impact, and major emergencies.
+- Middle East: Iran-US-Israel relations and hostilities, Gaza, Lebanon, Syria, Red Sea/Gulf security, ceasefire/hostage diplomacy, sanctions, and energy/shipping consequences.
+- Russia-Ukraine: battlefield changes with strategic importance, strikes, military aid, negotiations, sanctions, and NATO implications.
+- European Union: Commission/Council/Parliament decisions, trade and technology controls, defense, migration, climate/energy rules, internal political disputes, and China/US/Russia policy.
+- Global: US foreign policy, Indo-Pacific security, major elections/coups/protests, UN action, and events with material geopolitical or market impact.
 
-### 1. 36Kr RSS
+### Starting points
 
-- URL: https://www.36kr.com/feed
-- Type: RSS
-- Status: available
-- Purpose:
-  - 中文 AI 产品动态
-  - 创业公司
-  - 商业化机会
-  - 融资与市场趋势
+- Chinese government, ministries, Xinhua, and relevant regulator sites
+- UN News and UN agency releases
+- EU Commission, European Council, Council of the EU, and European Parliament newsrooms
+- NATO and national government/defense-ministry releases
+- BBC World, Al Jazeera, The Guardian World, Politico Europe, Reuters, and AP
 
-### 2. TechCrunch AI RSS
+Official statements establish what an actor says; they do not independently establish that a disputed event occurred.
 
-- URL: https://techcrunch.com/category/artificial-intelligence/feed/
-- Type: RSS
-- Status: available
-- Purpose:
-  - 海外 AI 产品动态
-  - Startup
-  - AI 公司与融资
-  - 产品发布
+## Industry brief watchlist
 
-## Backup Source
+### Core embodied-intelligence companies
 
-### SearXNG
+- China: 银河通用/Galbot (`galbot.com`, developer platform), 星海图/Galaxea AI (`galaxea-ai.com`), 宇树/Unitree (`unitree.com`), 它石智航/TARS Robotics, plus 智元、傅利叶、优必选、乐聚、松延动力 when there is high-signal news.
+- International: Tesla Optimus, Figure AI, Agility Robotics, Apptronik, 1X, Boston Dynamics, Sanctuary AI, Physical Intelligence, Skild AI, and NVIDIA robotics/GR00T.
 
-- URL: http://127.0.0.1:8888
-- Type: fallback search only
-- Rule:
-  - 默认不要使用 SearXNG。
-  - 只有用户明确说“使用搜索兜底”时才使用。
-  - 如果 RSS 已经返回内容，不要再调用 SearXNG。
+### Core autonomous-driving companies
 
-## Excluded Sources
+- China: 蔚来/NIO, 理想/Li Auto, 小鹏/XPeng, 小米汽车, Momenta, 华为乾崑 ADS, 百度 Apollo Go, 文远知行/WeRide, 小马智行/Pony.ai, 元戎启行, and 大疆车载.
+- International: Waymo, Tesla/FSD/Robotaxi, Zoox, Wayve, Mobileye, Aurora, and other companies only when the development is strategically important.
 
-- arXiv：交给 ai-knowledge
-- HuggingFace Papers：交给 ai-knowledge
-- Papers with Code：当前跳转 HuggingFace，不稳定
-- 量子位：当前 403
+### What to extract
+
+- Technical route: sensors, VLA/world model/end-to-end stack, data engine, training/post-training, simulation, planning/control, safety redundancy, compute, hardware, and open-source interfaces.
+- Product: model/version, capability boundary, operating domain, price/BOM, manufacturing readiness, and developer availability.
+- Deployment: paid operation vs pilot, geography, fleet/robot count, customers, orders vs deliveries, utilization, disengagement/safety evidence, and regulatory approval.
+- Business: financing, partnerships, hiring, supply chain, revenue signals, litigation, recalls, and organizational changes.
+- Evidence quality: distinguish official claim, independent test, regulatory filing, customer confirmation, and media report.
+
+### Official starting points
+
+- Galbot website and developer documentation
+- Galaxea AI website/platform
+- Unitree news center
+- Momenta news center
+- Waymo official blog and safety publications
+- Tesla AI page, investor relations, release notes, and regulator filings
+- NIO, Li Auto, XPeng, Xiaomi, and other companies' official newsrooms/IR pages
+- NHTSA, California DMV/CPUC, Chinese regulator notices, exchange filings, and recall databases
+
+## RSS collector
+
+The bundled collector uses a broader discovery set for each mode. RSS freshness or availability can vary; always follow it with targeted web search. A failed feed limits discovery only and must not be presented as proof that no news exists.

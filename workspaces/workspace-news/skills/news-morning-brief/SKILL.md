@@ -1,87 +1,45 @@
 ---
 name: news-morning-brief
-description: Generate a custom morning brief from fixed RSS/direct news sources. Focus on AI news, products, startups, and market opportunities. Do not handle papers.
+description: Generate source-linked Chinese briefs for current Chinese and international politics, geopolitical conflicts, embodied-intelligence companies, and autonomous-driving companies. Use for daily 08:00 political briefings, daily 10:00 robotics/autonomy intelligence, morning briefs, company tracking, technical-route updates, commercialization signals, and breaking-news follow-ups. Do not use for academic-paper recommendations.
 ---
 
 # News Morning Brief
 
-Use this skill when the user asks for:
+Produce one of two brief types: `politics` or `industry`. Read `NEWS_SOURCES.md` for the relevant watchlist and `MORNING_BRIEF.md` for the output contract.
 
-- 晨报
-- morning brief
-- 今日新闻
-- 今日 AI 动态
-- 产品市场简报
-- 创业动态
-- 市场机会
-- custom morning brief
+## Workflow
 
-## Scope
+1. Determine the brief type from the request. Do not merge the two scheduled briefs.
+2. Run the local collector from the news workspace:
 
-This skill belongs to the news agent.
+   `python3 skills/news-morning-brief/scripts/fetch_news_brief.py --mode <politics|industry> --hours 48 --limit 30`
 
-It handles:
+3. Search the web for the highest-priority query groups in `NEWS_SOURCES.md`. RSS provides broad discovery; targeted search fills the most important gaps.
+4. Prefer developments from the last 24 hours. Use the previous 48 hours only for significant stories not yet reported or for necessary context.
+5. Open the strongest results. Verify consequential or disputed claims against two independent reliable sources; include an official/primary source when available.
+6. Rank by impact, freshness, evidence quality, novelty, and relevance to the user's watchlist.
+7. Write the corresponding template from `MORNING_BRIEF.md` with direct source links.
 
-- AI news
-- AI product updates
-- startup and market signals
-- commercial opportunities
-- technology industry trends
+## Time and Retrieval Budget
 
-It does not handle:
+- Finish a scheduled brief within 6 minutes. Reserve the final 90 seconds for writing.
+- Use at most 5 search calls and 8 page fetches per brief. Combine related companies/topics in one query where practical.
+- Do not retry a failed or empty search/fetch more than once. Continue from RSS and other successful sources.
+- Tool failure is never the final answer. Always produce the best source-linked brief possible from successful retrievals.
+- A direct RSS article link and feed summary are sufficient for ordinary items. Spend page fetches and double-source checks on the most consequential 3-5 claims.
 
-- papers
-- arXiv
-- HuggingFace Papers
-- paper research discovery
-- habit tracking
-- second-brain review
+## Retrieval Rules
 
-If the user asks for papers, tell them to use ai-knowledge.
+- For `politics`, prioritize combined searches for: China domestic/foreign policy; Middle East and Iran/US/Israel; Russia/Ukraine; EU policy/diplomacy; and other global developments. Do not let one conflict crowd out all other regions.
+- For `industry`, prioritize combined searches for: core embodied companies; core autonomous-driving companies; technical routes; and deployment/safety/regulation/financing signals. Do not search every company individually when it has no RSS or search signal that day.
+- Query in both Chinese and English where useful. Use company aliases and product/model names.
+- Treat company blogs, filings, regulator notices, repositories, technical reports, and conference talks as primary evidence. Use major news outlets to add independent context.
+- Do not infer that a demo is mass production, an order is delivered revenue, a pilot is commercial scale, or assisted driving is driverless operation.
+- Mark unconfirmed claims as `待确认`. Exclude rumors with no credible attribution.
+- Deduplicate syndicated reports and repeated announcements. If there are fewer high-quality developments, send a shorter brief and say `今日无更多高置信增量`; never pad with old or low-value items.
+- Never fabricate dates, figures, quotes, links, technical details, or source agreement.
+- Keep papers out of this skill; send paper discovery to `ai-knowledge`.
 
-## Required Files
+## Continuity
 
-- NEWS_SOURCES.md
-- MORNING_BRIEF.md
-- scripts/fetch_news_brief.py
-
-All files are located in this skill directory.
-
-## Primary Workflow
-
-1. Read NEWS_SOURCES.md.
-2. Read MORNING_BRIEF.md.
-3. Run the local RSS fetcher from the news workspace:
-
-   python3 skills/news-morning-brief/scripts/fetch_news_brief.py
-
-4. Use the returned JSON items to generate the brief.
-5. Do not call SearXNG unless the user explicitly says “使用搜索兜底”.
-6. If RSS returns items, do not complain about search timeout.
-7. If RSS fails, report the failed source and generate a limited brief.
-
-## Output Structure
-
-### 今日晨报
-
-#### 1. 今日重点
-
-#### 2. AI 新闻 / 产品动态
-
-#### 3. 创业与商业化机会
-
-#### 4. 值得继续跟进
-
-#### 5. 今日建议
-
-## Hard Rules
-
-- 默认禁止使用 SearXNG。
-- 不要说“上游搜索引擎超时”，除非用户明确要求搜索兜底。
-- 不要提 HuggingFace Daily。
-- 不要包含论文动态。
-- 不要编造新闻。
-- 每条新闻尽量说明：
-  - 发生了什么
-  - 为什么值得关注
-  - 对用户有什么启发
+Compare with recent brief context when available. Label materially new facts as `新增`, ongoing but unchanged items as `延续`, and corrections as `更正`. Track what changed, not merely what remains in the headlines.

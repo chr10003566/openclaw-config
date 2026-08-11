@@ -1,0 +1,4 @@
+interface:
+  display_name: "崔记者每日情报"
+  short_description: "每日政治、具身智能与智能驾驶的实时检索、核验和深度简报"
+  default_prompt: "Use $news-morning-brief to generate today’s source-linked Chinese brief for the requested politics or industry mode."
