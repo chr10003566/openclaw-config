@@ -37,8 +37,6 @@
 **/.openclaw/
 **/openclaw-workspace-state.json
 
-# Legacy/nested workspace repository
-/workspace/
 
 # Local service configuration may contain secrets
 /services/

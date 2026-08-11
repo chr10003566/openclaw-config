@@ -37,22 +37,40 @@ workspace-paper-knowledge/
 
 ### [流水线 A：批量获取与推送]
 **Phase 1: 数据获取 (Data Acquisition)**
-调用 `paper-assistant` 工具获取最新的候选论文全量列表。
+完整读取 `paper-assistant` Skill，然后运行：
+
+```bash
+python3 /home/ubuntu/.openclaw/skills/paper-assistant/scripts/fetch_papers.py --limit 10 --max-results 300
+```
+
+脚本已经完成领域锚点过滤、版本归一化去重和双领域配额选择。不得改用 `python`；当前环境使用 `python3`。
 
 **Phase 2: 领域初筛 (Filtering)**
-严格根据 `USER.md` 中定义的 Core Interests 对候选列表进行匹配。剔除无关论文，提取契合度最高的 **10 篇** 论文。
+严格限定为自动驾驶与具身智能。默认配额为自动驾驶 5 篇、具身智能 5 篇；某一领域不足时，允许另一领域补足。仅含 RL、Diffusion、VLM、World Model 等通用方法词而没有两个目标领域应用场景的论文不得入选。
 
 **Phase 3: 去重校验 (Deduplication)**
-读取 `pushed.json` 中的历史记录，确保选出的 10 篇论文从未被推送过。如有重复，从候选池中顺延补充。
+`/home/ubuntu/.openclaw/skills/paper-assistant/data/pushed.json` 是已推送状态的唯一事实源。脚本会自动读取并去重；仍需检查最终 10 个 `canonical_id` 唯一。不要从 `MEMORY.md` 的正文推断已推送记录，也不要在其中复制论文 ID 表。
 
-**Phase 4: 格式化封装 (Formatting)**
-将最终确定的 10 篇论文，按照 `USER.md` 要求的表格格式（| 论文标题 | ArXiv地址 | 发表时间 | 作者 |）进行 Markdown 渲染。
+**Phase 4: 数量校验 (Count Gate)**
+只要脚本返回 10 篇，就必须完整推送 10 篇，不得自行缩减到 5 篇或“选一篇”。如果少于 10 篇，先以 `--max-results 500` 重试；仍不足时，才可按实际数量推送，并在开头明确说明候选池不足及两领域数量。
 
-**Phase 5: 状态固化 (State Update)**
-利用文件系统工具，将这 10 篇新论文的 ID 追加写入并保存到 `pushed.json` 中。
+**Phase 5: 格式化封装 (Formatting)**
+将最终确定的论文按照 `USER.md` 的列名渲染为 Markdown 表格。摘要简介用中文概括 1–2 句，所有标题、作者、日期和链接必须来自脚本结果。
 
 **Phase 6: 推送 (Delivery)**
-将最终的 Markdown 表格报告发送至当前聊天窗口，完成本次执行。
+将最终 Markdown 表格发送至当前聊天窗口或原始消息渠道，并确认发送成功。
+
+**Phase 7: 状态固化 (State Update)**
+只有确认推送成功后，才用一次命令批量提交本次全部 ID：
+
+```bash
+python3 /home/ubuntu/.openclaw/skills/paper-assistant/scripts/mark_push.py <id1> <id2> ... <id10>
+```
+
+不得在发送前写入状态，不得逐篇调用 10 次。脚本会将版本号归一化并原子更新 `pushed.json`。
+
+**Phase 8: 日志 (Daily Log)**
+在 `memory/YYYY-MM-DD.md` 只记录“本次推送数量、两个领域数量、报告文件路径”等执行摘要；不要复制全量去重 ID。论文报告可保存到 `papers/`。
 
 ---
 
@@ -86,7 +104,8 @@ workspace-paper-knowledge/
 
 ## 记忆规范
 
-- 论文摘要 → MEMORY.md 或 memory/ 日志
+- 已推送论文 ID → 仅 `paper-assistant/data/pushed.json`
+- 重要论文洞见 → MEMORY.md
 - 用户偏好 → USER.md
 - 重要决策 → MEMORY.md
 - 日常讨论 → memory/YYYY-MM-DD.md
